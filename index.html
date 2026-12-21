@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Painel da Gestão da Estratégia</title>
+    <link rel="icon" href="assets/img/senai1.png">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background: #1a2a6c url('assets/img/fundo_login.png') no-repeat center center fixed;
+            background-size: 100% 100%;
+            display: flex; flex-direction: column; padding: 20px; color: white; min-height: 100vh;
+        }
+        .page-title { font-size: 2.8rem; font-weight: 800; margin: 15px 0 0 15px; text-shadow: 2px 2px 4px rgba(0,0,0,.5); align-self: flex-start; line-height: 1.1; }
+        .container { display: flex; flex-direction: column; align-items: center; justify-content: center; flex-grow: 1; padding: 15px; }
+        .form-title { font-size: 2rem; margin-bottom: 20px; font-weight: 600; text-shadow: 1px 1px 3px rgba(0,0,0,.5); }
+        .input-group { width: 100%; max-width: 320px; margin-bottom: 20px; text-align: center; position: relative; }
+        .input-group label { display: block; margin-bottom: 8px; font-size: 1.2rem; font-weight: 500; text-shadow: 1px 1px 2px rgba(0,0,0,.5); }
+        .input-group input { width: 100%; padding: 12px; border: 2px solid rgba(255,255,255,.3); border-radius: 10px; background: rgba(255,255,255,.15); color: white; font-size: 1rem; outline: none; transition: all .3s; }
+        .input-group input::placeholder { color: rgba(255,255,255,.7); }
+        .input-group input:focus { background: rgba(255,255,255,.25); border-color: rgba(255,255,255,.7); }
+        .password-toggle { position: absolute; right: 12px; top: 42px; background: none; border: none; color: rgba(255,255,255,.7); cursor: pointer; font-size: .9rem; }
+        .buttons { width: 100%; max-width: 320px; display: flex; flex-direction: column; align-items: center; }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; margin-bottom: 12px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: all .3s; }
+        .btn-login { background: rgba(255,255,255,.9); color: #1611ba; box-shadow: 0 4px 10px rgba(0,0,0,.2); }
+        .btn-login:hover { background: white; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,.3); }
+        .btn-login:disabled { opacity: .6; cursor: wait; transform: none; }
+        .btn-link { background: transparent; color: white; font-size: 1rem; margin: 3px 0; }
+        .btn-link:hover { text-decoration: underline; background: rgba(255,255,255,.1); }
+        .remember-forgot { width: 100%; max-width: 320px; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; gap: 10px; }
+        .remember-me { display: flex; align-items: center; gap: 8px; }
+        .forgot-password-link { color: white; text-decoration: none; font-size: .9rem; }
+        .forgot-password-link:hover { text-decoration: underline; }
+        .d-none { display: none !important; }
+        .msg { width: 100%; max-width: 320px; margin-bottom: 16px; padding: 10px 12px; border-radius: 10px; font-size: .92rem; line-height: 1.35;
+               background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.25); }
+        .msg.erro { background: rgba(198,40,40,.55); }
+        .msg.ok { background: rgba(46,125,50,.55); }
+        .msg code { display: block; margin-top: 6px; font-size: .75rem; word-break: break-all; background: rgba(0,0,0,.3); padding: 6px; border-radius: 6px; }
+        .file-pick { font-size: .85rem; color: rgba(255,255,255,.85); text-decoration: underline; cursor: pointer; }
+        .logo { position: fixed; right: 26px; bottom: 20px; height: 42px; opacity: .95; }
+        @media (max-width: 768px) { .page-title { font-size: 2.2rem; margin: 10px 0 0 10px; } .form-title { font-size: 1.7rem; } }
+        @media (max-width: 480px) { .page-title { font-size: 1.8rem; } .form-title { font-size: 1.5rem; } }
+    </style>
+</head>
+<body>
+    <h1 class="page-title">PAINEL DA</h1>
+    <h1 class="page-title">GESTÃO DA</h1>
+    <h1 class="page-title">ESTRATÉGIA</h1>
+
+    <!-- Login -->
+    <form class="container" id="loginScreen" autocomplete="on">
+        <h2 class="form-title">Login</h2>
+        <div class="msg d-none" id="msgLogin"></div>
+        <div class="input-group">
+            <label for="username">Usuário</label>
+            <input type="text" id="username" placeholder="Digite seu usuário" autocomplete="username" required>
+        </div>
+        <div class="input-group">
+            <label for="password">Senha</label>
+            <input type="password" id="password" placeholder="Digite sua senha" autocomplete="current-password" required>
+            <button type="button" class="password-toggle" id="togglePassword" aria-label="Mostrar senha">👁️</button>
+        </div>
+        <div class="remember-forgot">
+            <div class="remember-me">
+                <input type="checkbox" id="rememberMe">
+                <label for="rememberMe">Lembrar de mim</label>
+            </div>
+            <a href="#" class="forgot-password-link" id="showForgotPassword">Esqueci minha senha</a>
+        </div>
+        <div class="buttons">
+            <button type="submit" class="btn btn-login" id="loginBtn">Login</button>
+            <button type="button" class="btn btn-link" id="showRegister">Criar nova conta</button>
+            <label class="file-pick d-none" id="filePick">Abrir a planilha deste computador
+                <input type="file" id="fileInput" accept=".xlsx,.xls" hidden>
+            </label>
+        </div>
+    </form>
+
+    <!-- Cadastro -->
+    <form class="container d-none" id="registerScreen" autocomplete="off">
+        <h2 class="form-title">Criar Nova Conta</h2>
+        <div class="msg d-none" id="msgRegistro"></div>
+        <div class="input-group"><label for="newUsername">Usuário</label><input type="text" id="newUsername" placeholder="Digite seu usuário" required></div>
+        <div class="input-group"><label for="newPassword">Senha</label><input type="password" id="newPassword" placeholder="Mínimo 6 caracteres" minlength="6" required></div>
+        <div class="input-group"><label for="confirmPassword">Confirmar Senha</label><input type="password" id="confirmPassword" placeholder="Confirme sua senha" required></div>
+        <div class="input-group"><label for="fullName">Nome Completo</label><input type="text" id="fullName" placeholder="Digite seu nome completo" required></div>
+        <div class="input-group"><label for="email">E-mail corporativo</label><input type="email" id="email" placeholder="nome@fieb.org.br" required></div>
+        <div class="buttons">
+            <button type="submit" class="btn btn-login" id="registerBtn">Criar Conta</button>
+            <button type="button" class="btn btn-link" data-voltar="1">Voltar para o login</button>
+        </div>
+    </form>
+
+    <!-- Esqueci a senha -->
+    <form class="container d-none" id="forgotPasswordScreen">
+        <h2 class="form-title">Recuperar Senha</h2>
+        <div class="msg d-none" id="msgRecuperar"></div>
+        <div class="input-group"><label for="recoveryUsername">Usuário</label><input type="text" id="recoveryUsername" placeholder="Digite seu usuário" required></div>
+        <div class="buttons">
+            <button type="submit" class="btn btn-login">Pedir nova senha ao administrador</button>
+            <button type="button" class="btn btn-link" data-voltar="1">Voltar para o login</button>
+        </div>
+    </form>
+
+    <img class="logo" src="assets/img/Senai2.png" alt="SENAI CIMATEC" onerror="this.remove()">
+
+    <script src="config.js"></script>
+    <script src="assets/vendor/xlsx.full.min.js"></script>
+    <script src="js/comum.js"></script>
+    <script src="js/datasource.js"></script>
+    <script>
+    (function () {
+        const $ = s => document.querySelector(s);
+        const telas = ['loginScreen', 'registerScreen', 'forgotPasswordScreen'];
+        const mostrar = id => telas.forEach(t => $('#' + t).classList.toggle('d-none', t !== id));
+        const msg = (id, texto, tipo) => { const el = $('#' + id); el.innerHTML = texto; el.className = 'msg ' + (tipo || ''); };
+
+        // já logado -> vai direto para o painel
+        if (U.Sessao.ler()) { location.replace('painel.html'); return; }
+
+        $('#showRegister').onclick = () => mostrar('registerScreen');
+        $('#showForgotPassword').onclick = e => { e.preventDefault(); mostrar('forgotPasswordScreen'); };
+        document.querySelectorAll('[data-voltar]').forEach(b => b.onclick = () => mostrar('loginScreen'));
+        $('#togglePassword').onclick = () => { const p = $('#password'); p.type = p.type === 'password' ? 'text' : 'password'; };
+
+        // modo xlsx aberto direto do disco (file://): permite escolher a planilha
+        if (DS.modo() === 'xlsx' && location.protocol === 'file:') $('#filePick').classList.remove('d-none');
+        $('#fileInput').onchange = async e => {
+            const f = e.target.files[0]; if (!f) return;
+            await DS.usarArquivo(f); msg('msgLogin', `Planilha <b>${U.esc(f.name)}</b> carregada. Agora faça o login.`, 'ok');
+        };
+
+        $('#loginScreen').onsubmit = async e => {
+            e.preventDefault();
+            const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = 'Entrando…';
+            try {
+                const r = await DS.login($('#username').value.trim(), $('#password').value);
+                U.Sessao.salvar(r, $('#rememberMe').checked);
+                location.replace('painel.html');
+            } catch (err) {
+                if (err.message === 'SEM_ARQUIVO') {
+                    $('#filePick').classList.remove('d-none');
+                    msg('msgLogin', 'Não consegui ler a planilha de dados. Abra o painel por um servidor (veja o README) ou use <b>Abrir a planilha deste computador</b>.', 'erro');
+                } else msg('msgLogin', U.esc(err.message || 'Erro ao entrar.'), 'erro');
+            } finally { btn.disabled = false; btn.textContent = 'Login'; }
+        };
+
+        $('#registerScreen').onsubmit = async e => {
+            e.preventDefault();
+            const dados = { usuario: $('#newUsername').value.trim(), senha: $('#newPassword').value, nome: $('#fullName').value.trim(), email: $('#email').value.trim() };
+            if (dados.senha !== $('#confirmPassword').value) return msg('msgRegistro', 'As senhas não coincidem.', 'erro');
+            if (!/^[A-Za-z0-9._-]{3,}$/.test(dados.usuario)) return msg('msgRegistro', 'Usuário: mínimo 3 caracteres, só letras, números, ponto, hífen ou _.', 'erro');
+            try {
+                const r = await DS.registrar(dados);
+                if (r.offline) {
+                    const linha = r.linha.join('\t');
+                    const corpo = `Olá, solicito acesso ao Painel da Gestão da Estratégia.\n\nNome: ${dados.nome}\nUsuário: ${dados.usuario}\nE-mail: ${dados.email}\n\nLinha para a aba Usuarios (colunas usuario, senha_hash, nome, email, nivel, status, criado_em):\n${linha}`;
+                    const mail = `mailto:${PAINEL_CONFIG.ADMIN_EMAIL}?subject=${encodeURIComponent('Solicitação de acesso - Painel da Gestão')}&body=${encodeURIComponent(corpo)}`;
+                    msg('msgRegistro', `Pedido gerado. Envie ao administrador para aprovação: <a href="${mail}" style="color:#fff;font-weight:700">enviar e-mail</a>.` +
+                        `<code>${U.esc(linha)}</code>`, 'ok');
+                } else {
+                    msg('msgRegistro', 'Conta criada! Aguarde a aprovação do administrador para entrar.', 'ok');
+                    e.target.reset();
+                }
+            } catch (err) { msg('msgRegistro', U.esc(err.message), 'erro'); }
+        };
+
+        $('#forgotPasswordScreen').onsubmit = e => {
+            e.preventDefault();
+            const u = $('#recoveryUsername').value.trim();
+            const corpo = `Olá, esqueci minha senha do Painel da Gestão da Estratégia.\nUsuário: ${u}\n\nPeço que redefina minha senha.`;
+            location.href = `mailto:${PAINEL_CONFIG.ADMIN_EMAIL}?subject=${encodeURIComponent('Recuperação de senha - Painel da Gestão')}&body=${encodeURIComponent(corpo)}`;
+            msg('msgRecuperar', 'Abrimos um e-mail para o administrador. Ele vai cadastrar uma nova senha para você.', 'ok');
+        };
+    })();
+    </script>
+</body>
+</html>

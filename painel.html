@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel da Gestão da Estratégia - SENAI CIMATEC</title>
+    <link rel="icon" href="assets/img/senai1.png">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/painel.css">
+    <link rel="stylesheet" href="assets/css/painel-extra.css">
+    <script>
+      // sem sessão -> volta para o login
+      (function () { try { var s = sessionStorage.getItem('painel_sessao') || localStorage.getItem('painel_sessao'); if (!s) location.replace('index.html'); } catch (e) { } })();
+    </script>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <img src="assets/img/senai1.png" alt="Senai">
+        </div>
+        <ul class="nav-menu">
+            <li><a href="#mapa" data-view="mapa"><i class="fas fa-map-marked-alt"></i> Mapa Estratégico</a></li>
+            <li><a href="#home" class="active" data-view="home"><i class="fas fa-chart-line"></i> Resumo Executivo</a></li>
+            <li><a href="#iniciativas" data-view="iniciativas"><i class="fas fa-tasks"></i> Iniciativas</a></li>
+            <li><a href="#detalhamento" data-view="detalhamento"><i class="fas fa-info-circle"></i> Detalhamento Iniciativa</a></li>
+            <li><a href="#relatorios" data-view="relatorios"><i class="fas fa-file-alt"></i> Relatório</a></li>
+            <li><a href="#alertas" data-view="alertas"><i class="fas fa-bell"></i> Alerta <span class="nav-count" id="nav-alertas"></span></a></li>
+            <li><a href="#cadastro" data-view="cadastro" class="so-editor"><i class="fas fa-user-plus"></i> Cadastro</a></li>
+            <li><a href="#email" data-view="email"><i class="fas fa-envelope"></i> Email</a></li>
+        </ul>
+        <div class="logout">
+            <a href="#" id="btnSair"><i class="fas fa-sign-out-alt"></i> Sair</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="header">
+            <div class="welcome">
+                <h1 id="boas-vindas">Boas vindas</h1>
+                <p id="current-date"></p>
+            </div>
+
+            <div class="header-actions">
+                <label class="ref-date" title="Data usada para calcular tempo decorrido e status">
+                    <i class="far fa-calendar"></i>
+                    <input type="date" id="dataRef">
+                </label>
+                <button class="header-btn refresh" id="btnAtualizar" title="Recarregar os dados da planilha">
+                    <i class="fas fa-sync-alt"></i> Atualizar
+                </button>
+                <button class="header-btn excel" id="btnExcel" title="Exportar as iniciativas filtradas para Excel">
+                    <i class="fas fa-file-excel"></i> Excel
+                </button>
+                <button class="header-btn pdf" id="btnPdf" title="Imprimir / salvar a tela atual em PDF">
+                    <i class="fas fa-file-pdf"></i> PDF
+                </button>
+            </div>
+
+            <div class="user-profile">
+                <div class="user-info">
+                    <h3 id="user-nome">—</h3>
+                    <p id="user-nivel"></p>
+                </div>
+                <div class="user-avatar" id="user-avatar">—</div>
+            </div>
+        </header>
+
+        <!-- Aviso de alterações locais (modo xlsx) / origem dos dados -->
+        <div class="data-bar" id="dataBar">
+            <span id="dataOrigem"><i class="fas fa-database"></i> Carregando dados…</span>
+            <span class="data-bar-actions">
+                <span id="pendentesInfo" class="pendentes d-none"></span>
+                <button class="mini-btn d-none" id="btnBaixarBase"><i class="fas fa-download"></i> Baixar Excel atualizado</button>
+                <button class="mini-btn d-none" id="btnDescartar"><i class="fas fa-undo"></i> Descartar alterações locais</button>
+                <label class="mini-btn" id="lblArquivo" title="Abrir outra planilha deste computador">
+                    <i class="fas fa-folder-open"></i> Abrir planilha
+                    <input type="file" id="inpArquivo" accept=".xlsx,.xls" hidden>
+                </label>
+            </span>
+        </div>
+
+        <div class="content">
+            <!-- ===================== RESUMO EXECUTIVO ===================== -->
+            <div class="view home-view active">
+                <div class="filters">
+                    <select class="filter-select f-class" aria-label="Classificação"></select>
+                    <select class="filter-select f-neg" aria-label="Negócio/Núcleo"></select>
+                </div>
+
+                <div class="status-cards">
+                    <div class="status-card white"><h4 id="kpi-total">–</h4><p>Total</p></div>
+                    <div class="status-card blue"><h4 id="kpi-andamento">–</h4><p>Em andamento</p></div>
+                    <div class="status-card yellow"><h4 id="kpi-risco">–</h4><p>Em risco</p></div>
+                    <div class="status-card green"><h4 id="kpi-concluida">–</h4><p>Concluída</p></div>
+                    <div class="status-card orange"><h4 id="kpi-atrasada">–</h4><p>Atrasada</p></div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="chart-container">
+                        <h3 class="chart-title">Distribuição das iniciativas por tempo decorrido e progresso</h3>
+                        <div class="bubble-controls">
+                            <label for="textoBolhas">Indicador nas bolhas:</label>
+                            <select id="textoBolhas" class="filter-select">
+                                <option value="entregas">Total de Entregas</option>
+                                <option value="progresso">Progresso (%)</option>
+                                <option value="tempo">Tempo Decorrido (%)</option>
+                                <option value="owner">Owner</option>
+                                <option value="iniciativa">Iniciativa (Abrev.)</option>
+                                <option value="nenhum">Nenhum</option>
+                            </select>
+                        </div>
+                        <div id="graficoBolhas" class="plotly-wrap"></div>
+                        <div class="chart-legends legenda-status"></div>
+                    </div>
+
+                    <div class="right-panel">
+                        <div class="mini-chart-container">
+                            <h4>Status das iniciativas</h4>
+                            <canvas id="statusChart"></canvas>
+                            <div class="chart-legends legenda-status"></div>
+                        </div>
+
+                        <div class="mini-chart-container">
+                            <h4>Classificação das iniciativas</h4>
+                            <div class="stacked-bar-wrap">
+                                <div class="stacked-bar" id="stackedClass" role="img"></div>
+                                <div class="stacked-bar-caption" id="stackedCaption"></div>
+                            </div>
+                            <div class="chart-legends">
+                                <div class="legend-title">Legenda:</div>
+                                <div class="chart-legend-item">
+                                    <div class="chart-legend-circle" style="background-color: rgba(26, 42, 108, 0.6);"></div>
+                                    <span>Audaciosa</span>
+                                </div>
+                                <div class="chart-legend-item">
+                                    <div class="chart-legend-circle" style="background-color: rgba(255,255,255,0.70); border: 2px solid rgba(26,42,108,0.6);"></div>
+                                    <span>Estratégica</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="email-btn" id="btnEmailResumo">
+                    <i class="fas fa-envelope"></i> Encaminhar resumo por e-mail
+                </button>
+            </div>
+
+            <!-- ===================== MAPA ===================== -->
+            <div class="view mapa-view">
+                <div class="page-title"><span>Mapa Estratégico</span></div>
+                <div class="mapa-container">
+                    <img src="assets/img/mapa3.png" alt="Mapa Estratégico">
+                </div>
+            </div>
+
+            <!-- ===================== INICIATIVAS ===================== -->
+            <div class="view iniciativas-view">
+                <div class="page-title"><span>Gestão de Iniciativas</span></div>
+                <div class="filters">
+                    <select class="filter-select f-class" aria-label="Classificação"></select>
+                    <select class="filter-select f-neg" aria-label="Negócio/Núcleo"></select>
+                    <select class="filter-select f-status" aria-label="Status"></select>
+                    <input class="filter-select" id="buscaIniciativa" type="search" placeholder="Buscar iniciativa, owner ou sponsor…">
+                </div>
+
+                <div class="model-toggle">
+                    <button class="model-btn active" data-model="modelo1">Modelo 1</button>
+                    <button class="model-btn" data-model="modelo2">Modelo 2</button>
+                </div>
+
+                <div class="model-content active" id="modelo1">
+                    <div class="initiatives-header">Iniciativas - Modelo 1 <span class="contador" id="cont-modelo1"></span></div>
+                    <div class="initiatives-table-container">
+                        <table class="initiatives-table clicavel">
+                            <thead>
+                                <tr>
+                                    <th data-ord="id">ID</th><th data-ord="nome">Iniciativa</th><th data-ord="negocio">Negócio</th>
+                                    <th data-ord="sponsor">Sponsor</th><th data-ord="owner">Owner</th>
+                                    <th data-ord="total"># Entregas</th><th data-ord="progresso">% Total</th><th data-ord="status">Farol</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tb-modelo1"></tbody>
+                        </table>
+                    </div>
+                    <div class="legends legenda-badges"></div>
+                </div>
+
+                <div class="model-content" id="modelo2">
+                    <div class="initiatives-header">Iniciativas - Modelo 2 <span class="contador" id="cont-modelo2"></span></div>
+                    <div class="initiatives-table-container">
+                        <table class="initiatives-table clicavel">
+                            <thead>
+                                <tr>
+                                    <th data-ord="id">ID</th><th data-ord="nome">Iniciativa</th><th data-ord="sponsor">Sponsor</th>
+                                    <th data-ord="total">Entregas</th><th>Em Andamento</th><th>Atrasada</th><th>Concluída</th>
+                                    <th data-ord="progresso">Avanço</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tb-modelo2"></tbody>
+                        </table>
+                    </div>
+                    <div class="legends legenda-badges"></div>
+                </div>
+            </div>
+
+            <!-- ===================== DETALHAMENTO ===================== -->
+            <div class="view detalhamento-view">
+                <div class="page-title"><span>Detalhamento da Iniciativa</span></div>
+                <div class="filters">
+                    <select class="filter-select f-class" aria-label="Classificação"></select>
+                    <select class="filter-select f-neg" aria-label="Negócio/Núcleo"></select>
+                    <select class="filter-select" id="selIniciativa" aria-label="Iniciativa" style="flex:2; min-width:320px;"></select>
+                </div>
+
+                <div class="initiative-header-det">
+                    <div class="initiative-title" id="det-titulo">—</div>
+                    <div class="initiative-meta">
+                        <div class="meta-item"><span class="meta-label">Data de Início:</span><span class="meta-value" id="det-inicio"></span></div>
+                        <div class="meta-item"><span class="meta-label">Data de Conclusão:</span><span class="meta-value" id="det-fim"></span></div>
+                        <div class="meta-item"><span class="meta-label">Complexidade:</span><span class="complexity-badge" id="det-complex"></span></div>
+                        <div class="meta-item"><span class="meta-label">Status:</span><span class="complexity-badge" id="det-status"></span></div>
+                    </div>
+                </div>
+
+                <div class="initiative-content">
+                    <div class="info-card">
+                        <h3>Informações Gerais</h3>
+                        <div class="info-grid" id="det-info"></div>
+                    </div>
+                    <div class="info-card">
+                        <h3>Progresso</h3>
+                        <div class="progress-container">
+                            <div class="progress-label"><span>Entregas concluídas / total</span><span id="det-prog-txt"></span></div>
+                            <div class="progress-bar"><div class="progress-fill" id="det-prog-bar"></div></div>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-label"><span>Tempo decorrido</span><span id="det-tempo-txt"></span></div>
+                            <div class="progress-bar"><div class="progress-fill tempo" id="det-tempo-bar"></div></div>
+                        </div>
+                        <div class="status-summary" id="det-resumo-status"></div>
+                    </div>
+                </div>
+
+                <div class="deliveries-table-container">
+                    <div class="deliveries-header">
+                        Entregas
+                        <button class="mini-btn so-editor" id="btnNovaEntrega"><i class="fas fa-plus"></i> Nova entrega</button>
+                    </div>
+                    <table class="deliveries-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th><th>Entrega</th><th>Responsável</th><th>Início</th><th>Fim</th>
+                                <th>Conclusão</th><th>Status</th><th>Farol</th><th class="so-editor">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tb-entregas"></tbody>
+                    </table>
+                </div>
+
+                <div class="comments-section">
+                    <div class="comments-header">Comentários</div>
+                    <ul class="comment-list" id="det-comentarios"></ul>
+                    <textarea class="comment-box" id="novoComentario" placeholder="Adicione seus comentários sobre esta iniciativa..."></textarea>
+                    <div style="text-align:right; margin-top:8px;">
+                        <button class="header-btn excel" id="btnComentar"><i class="fas fa-comment"></i> Salvar comentário</button>
+                    </div>
+                </div>
+
+                <div class="legends legenda-badges-small"></div>
+            </div>
+
+            <!-- ===================== RELATÓRIOS ===================== -->
+            <div class="view relatorios-view">
+                <div class="page-title"><span>Relatórios Detalhados</span></div>
+                <div class="filters">
+                    <select class="filter-select f-class" aria-label="Classificação"></select>
+                    <select class="filter-select f-status" aria-label="Status"></select>
+                    <select class="filter-select f-neg" aria-label="Negócio/Núcleo"></select>
+                </div>
+                <div class="header-actions" style="margin-bottom: 20px;">
+                    <button class="header-btn excel" id="btnRelExcel"><i class="fas fa-file-excel"></i> Exportar Excel</button>
+                    <button class="header-btn pdf" id="btnRelPdf"><i class="fas fa-file-pdf"></i> Exportar PDF</button>
+                    <span class="contador" id="cont-relatorios"></span>
+                </div>
+                <div class="relatorio-container" id="relatorios-lista"></div>
+            </div>
+
+            <!-- ===================== ALERTAS ===================== -->
+            <div class="view alertas-view">
+                <div class="page-title"><span>Alertas</span></div>
+                <div class="filters">
+                    <select class="filter-select f-class" aria-label="Classificação"></select>
+                    <select class="filter-select f-neg" aria-label="Negócio/Núcleo"></select>
+                </div>
+                <div class="alerts-section">
+                    <div class="alerts-row">
+                        <div class="alert-card">
+                            <div class="alert-card-header">
+                                <div class="alert-title"><i class="fas fa-clock"></i> Iniciativas atrasadas <span class="alert-count" id="n-atrasadas"></span></div>
+                                <div class="alert-subtitle">Top 3 — menor progresso primeiro</div>
+                            </div>
+                            <ul class="alert-list" id="list-atrasadas"></ul>
+                            <button class="alert-more" data-list="atrasadas">Ver todas</button>
+                        </div>
+                        <div class="alert-card">
+                            <div class="alert-card-header">
+                                <div class="alert-title"><i class="fas fa-check-circle"></i> Concluídas recentemente <span class="alert-count" id="n-concluidas"></span></div>
+                                <div class="alert-subtitle">Top 3 — conclusão mais recente</div>
+                            </div>
+                            <ul class="alert-list" id="list-concluidas"></ul>
+                            <button class="alert-more" data-list="concluidas">Ver todas</button>
+                        </div>
+                        <div class="alert-card">
+                            <div class="alert-card-header">
+                                <div class="alert-title"><i class="fas fa-triangle-exclamation"></i> Em risco <span class="alert-count" id="n-risco"></span></div>
+                                <div class="alert-subtitle" id="sub-risco">Top 3 — progresso &lt; 50% com ≥ 70% do prazo</div>
+                            </div>
+                            <ul class="alert-list" id="list-risco"></ul>
+                            <button class="alert-more" data-list="risco">Ver todas</button>
+                        </div>
+                    </div>
+                    <div class="alerts-row">
+                        <div class="alert-card">
+                            <div class="alert-card-header">
+                                <div class="alert-title"><i class="fas fa-gauge-high"></i> Aderência</div>
+                                <div class="alert-subtitle">Índice de aderência ao prazo</div>
+                            </div>
+                            <div class="gauge-wrap" aria-label="Índice de aderência">
+                                <div class="gauge">
+                                    <div class="gauge-arc">
+                                        <span class="arc arc-red"></span><span class="arc arc-yellow"></span><span class="arc arc-green"></span>
+                                    </div>
+                                    <div class="gauge-needle" id="aderencia-needle"></div>
+                                    <div class="gauge-center"></div>
+                                </div>
+                                <div class="gauge-value">
+                                    <div class="gauge-number" id="aderencia-value">–</div>
+                                    <div class="gauge-caption" id="aderencia-caption">Entregas concluídas no prazo</div>
+                                </div>
+                            </div>
+                            <div class="gauge-legend">
+                                <span><span class="dot dot-red"></span> Baixa</span>
+                                <span><span class="dot dot-yellow"></span> Média</span>
+                                <span><span class="dot dot-green"></span> Alta</span>
+                            </div>
+                        </div>
+                        <div class="alert-card">
+                            <div class="alert-card-header">
+                                <div class="alert-title"><i class="fas fa-users"></i> Engajamento</div>
+                                <div class="alert-subtitle">Mais dias sem atualização</div>
+                            </div>
+                            <ul class="alert-list" id="list-engajamento"></ul>
+                            <button class="alert-more" data-list="engajamento">Ver todas</button>
+                        </div>
+                        <div class="alert-card">
+                            <div class="alert-card-header">
+                                <div class="alert-title"><i class="fas fa-repeat"></i> Replanejamento</div>
+                                <div class="alert-subtitle" id="sub-replan">Taxa de reprogramação</div>
+                            </div>
+                            <ul class="alert-list" id="list-replanejamento"></ul>
+                            <button class="alert-more" data-list="replanejamento">Ver todas</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="legends legenda-badges-small"></div>
+            </div>
+
+            <!-- ===================== CADASTRO ===================== -->
+            <div class="view cadastro-view">
+                <div class="page-title"><span>Cadastro</span></div>
+                <div class="model-toggle so-admin">
+                    <button class="model-btn cad-tab active" data-tab="cadIniciativa">Nova iniciativa</button>
+                    <button class="model-btn cad-tab" data-tab="cadUsuarios">Usuários</button>
+                </div>
+
+                <div class="card cad-pane active" id="cadIniciativa" style="max-width: 1000px; margin: 0 auto;">
+                    <h3>Adicionar Nova Iniciativa</h3>
+                    <form id="cadastroForm" autocomplete="off">
+                        <div class="form-grid">
+                            <label class="campo largo">Iniciativa Estratégica *<input id="cad_iniciativa" required></label>
+                            <label class="campo">Categoria / Classificação *<select id="cad_classificacao" required></select></label>
+                            <label class="campo">Diretoria<select id="cad_diretoria" data-outro="1"></select></label>
+                            <label class="campo">Negócio/ Núcleo *<select id="cad_negocio" data-outro="1" required></select></label>
+                            <label class="campo">Sponsor *<select id="cad_sponsor" data-outro="1" required></select></label>
+                            <label class="campo">Owner *<select id="cad_owner" data-outro="1" required></select></label>
+                            <label class="campo">Complexidade<select id="cad_complexidade">
+                                <option value="">—</option><option>Baixa</option><option>Média</option><option>Alta</option>
+                            </select></label>
+                            <label class="campo">Responsável<input id="cad_responsavel" list="dl_pessoas"></label>
+                            <label class="campo">Apoio<input id="cad_apoio" list="dl_pessoas"></label>
+                            <div class="campo largo">Linha de Atuação
+                                <div class="checks" id="cad_linha"></div>
+                            </div>
+                            <label class="campo largo">Objetivo Estratégico<textarea id="cad_objetivo_estrategico" rows="2"></textarea></label>
+                            <label class="campo largo">Áreas de Foco Estratégico<textarea id="cad_areas_foco" rows="2" placeholder="Separe por ponto e vírgula"></textarea></label>
+                            <label class="campo largo">Objetivo da Iniciativa<textarea id="cad_objetivo_iniciativa" rows="2"></textarea></label>
+                            <label class="campo largo">Descrição da oportunidade<textarea id="cad_descricao" rows="3"></textarea></label>
+                            <label class="campo largo">Comentários adicionais<textarea id="cad_comentarios" rows="2"></textarea></label>
+                        </div>
+                        <datalist id="dl_pessoas"></datalist>
+
+                        <div style="margin-top: 18px;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                                <h3 style="margin:0;">Principais Entregas</h3>
+                                <button type="button" class="header-btn refresh" id="btnAddEntrega"><i class="fas fa-plus"></i> Adicionar Entrega</button>
+                            </div>
+                            <div id="entregasWrap" style="margin-top: 14px;"></div>
+                        </div>
+
+                        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+                            <button type="button" class="header-btn refresh" id="btnLimparCadastro">Cancelar</button>
+                            <button type="submit" class="header-btn excel" id="btnSalvarCadastro"><i class="fas fa-save"></i> Salvar Iniciativa</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card cad-pane" id="cadUsuarios" style="max-width: 1000px; margin: 0 auto;">
+                    <h3>Usuários do painel</h3>
+                    <p class="nota">Novos cadastros entram como <b>pendente</b>. Mude para <b>ativo</b> para liberar o acesso.</p>
+                    <table class="deliveries-table">
+                        <thead><tr><th>Usuário</th><th>Nome</th><th>E-mail</th><th>Nível</th><th>Status</th><th>Criado em</th></tr></thead>
+                        <tbody id="tb-usuarios"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===================== EMAIL ===================== -->
+            <div class="view email-view">
+                <div class="page-title"><span>Email</span></div>
+                <div class="card" style="max-width: 900px; margin: 0 auto;">
+                    <h3>Encaminhar resumo</h3>
+                    <div class="form-grid">
+                        <label class="campo largo">Para<input id="email_para" placeholder="nome@fieb.org.br; outro@fieb.org.br"></label>
+                        <label class="campo largo">Assunto<input id="email_assunto"></label>
+                        <label class="campo largo">Mensagem<textarea id="email_corpo" rows="16"></textarea></label>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+                        <button class="header-btn refresh" id="btnEmailRegerar"><i class="fas fa-rotate"></i> Regerar resumo</button>
+                        <button class="header-btn pdf" id="btnEmailCopiar"><i class="fas fa-copy"></i> Copiar</button>
+                        <button class="header-btn excel" id="btnEmailAbrir"><i class="fas fa-paper-plane"></i> Abrir no e-mail</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal genérico (listas de alertas, edição de entrega, confirmações) -->
+    <div class="alert-modal" id="alertModal" aria-hidden="true">
+        <div class="alert-modal-backdrop" data-close="1"></div>
+        <div class="alert-modal-panel" role="dialog" aria-modal="true" aria-labelledby="alertModalTitle">
+            <div class="alert-modal-header">
+                <div class="alert-modal-title" id="alertModalTitle">Detalhes</div>
+                <button class="alert-modal-close" data-close="1" aria-label="Fechar">&times;</button>
+            </div>
+            <div class="alert-modal-body" id="alertModalBody"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <div class="loading" id="loading"><div class="spinner"></div><span>Carregando dados…</span></div>
+
+    <script src="config.js"></script>
+    <script src="assets/vendor/xlsx.full.min.js"></script>
+    <script src="assets/vendor/chart.umd.min.js"></script>
+    <script src="assets/vendor/plotly.min.js"></script>
+    <script src="js/comum.js"></script>
+    <script src="js/datasource.js"></script>
+    <script src="js/model.js"></script>
+    <script src="js/painel.js"></script>
+</body>
+</html>

@@ -45,10 +45,23 @@
   const statusPill = st => `<span class="status-pill ${M.CLASSE[st]}">${esc(st)}</span>`;
 
   // ============================ dados ============================
+  const CACHE = 'painel_cache_dados';
+  const COLS_DATA = ['Data de Início', 'Data Final', 'Data de Conclusão', 'Última atualização', 'criado_em'];
+  function lerCache() {
+    try {
+      const d = JSON.parse(sessionStorage.getItem(CACHE) || 'null'); if (!d) return null;
+      Object.values(d).forEach(aba => Array.isArray(aba) && aba.forEach(o => COLS_DATA.forEach(c => { if (o[c]) o[c] = U.parseData(new Date(o[c])); })));
+      return d;
+    } catch (e) { return null; }
+  }
+  function gravarCache(d) { try { sessionStorage.setItem(CACHE, JSON.stringify(d, (k, v) => k.startsWith('_') ? undefined : v)); } catch (e) { } }
   async function carregar() {
-    carregando(true);
+    const cache = !S.dados && lerCache();
+    if (cache) { S.dados = cache; recalcular(); atualizarBarraDados(); $('#dataOrigem').insertAdjacentHTML('beforeend', ' · <i>atualizando…</i>'); }
+    else carregando(true);
     try {
       S.dados = await DS.carregar();
+      gravarCache(S.dados);
       recalcular();
       atualizarBarraDados();
     } catch (e) {
@@ -80,6 +93,7 @@
     carregando(true);
     try {
       S.dados = await DS.salvar(ops, S.dados);
+      gravarCache(S.dados);
       recalcular(); atualizarBarraDados();
       toast(msg || 'Alteração salva.', 'ok');
       return true;
@@ -168,8 +182,22 @@
       default: return String(i.total);
     }
   }
+  let plotlyPromessa = null;
+  function carregarPlotly() {
+    if (window.Plotly) return Promise.resolve();
+    if (!plotlyPromessa) plotlyPromessa = new Promise((ok, falha) => {
+      const sc = document.createElement('script'); sc.src = 'assets/vendor/plotly-basic.min.js';
+      sc.onload = ok; sc.onerror = falha; document.head.appendChild(sc);
+    });
+    return plotlyPromessa;
+  }
   function desenharBolhas(lista) {
-    const el = $('#graficoBolhas'); if (!el || !window.Plotly) return;
+    const el = $('#graficoBolhas'); if (!el) return;
+    if (!window.Plotly) {
+      if (!el.innerHTML) el.innerHTML = '<div class="grafico-carregando"><div class="spinner"></div> Carregando gráfico…</div>';
+      carregarPlotly().then(() => { el.innerHTML = ''; desenharBolhas(filtradas(false)); }).catch(() => { el.innerHTML = '<p class="vazio">Não foi possível carregar o gráfico.</p>'; });
+      return;
+    }
     const tipo = $('#textoBolhas').value;
     const tracos = M.STATUS.map(st => {
       const d = lista.filter(i => i.status === st);

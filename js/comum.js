@@ -98,6 +98,7 @@
     },
     sair() {
       sessionStorage.removeItem('painel_sessao');
+      sessionStorage.removeItem('painel_cache_dados');
       try { localStorage.removeItem('painel_sessao'); } catch (e) { }
     }
   };
